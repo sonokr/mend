@@ -1,0 +1,11 @@
+.DS_Store
+.agent-jobs/
+dist/
+build/
+__pycache__/
+*.pyc
+*.luac
+*.log
+*.local.lua
+.env
+.env.*
