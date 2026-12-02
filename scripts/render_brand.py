@@ -70,7 +70,7 @@ def main():
     assets = ROOT / 'docs/assets'
     assets.mkdir(parents=True, exist_ok=True)
     icon = rect(48, 48, 928, 928, ink, 214) + pixels(d['active'], 176, 176, 96, ivory, mint)
-    (assets / 'icon.svg').write_text(svg(1024, 1024, icon, 'Mend: a pixel edge stitched together'))
+    (assets / 'icon.svg').write_text(svg(1024, 1024, icon, 'Mend: a small pixel patch'))
 
     # Rim's existing mark is shown only to explain the shared visual family.
     rim = ['..+++..', '.#.....', '#......', '#.....#', '#.....#', '.#...#.', '..###..']
@@ -78,8 +78,8 @@ def main():
     content += rect(56, 52, 204, 204, ink, 46) + pixels(d['active'], 84, 80, 21, ivory, mint)
     content += text(300, 112, 'Mend', 62, ivory, 700)
     content += text(303, 153, 'A small repair. A little more time.', 19, '#a8b6ad')
-    content += text(303, 195, '7 × 7 mark  ·  fixed-width pixel clock', 17, mint)
-    content += text(303, 226, 'Ink, ivory and mint — the same family as Rim.', 16, '#a8b6ad')
+    content += text(303, 195, '7 × 7 grid  ·  2pt cells  ·  Retina-ready', 17, mint)
+    content += text(303, 226, 'Same pixel size and weight. A different little repair.', 16, '#a8b6ad')
     content += rect(792, 64, 92, 92, ink, 20) + pixels(rim, 807, 79, 9, ivory, mint)
     content += rect(892, 64, 92, 92, ink, 20) + pixels(d['active'], 907, 79, 9, ivory, mint)
     content += text(820, 182, 'Rim', 16) + text(914, 182, 'Mend', 16)

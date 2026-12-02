@@ -54,7 +54,7 @@ local function nwrites(env) return #env.writes end
 
 test("metadata", function()
   local _, M = boot()
-  eq(M.name, "Mend"); eq(M.version, "0.1.1"); eq(M.author, "sonokr"); eq(M.license, "MIT")
+  eq(M.name, "Mend"); eq(M.version, "0.1.2"); eq(M.author, "sonokr"); eq(M.license, "MIT")
   eq(M.homepage, "https://github.com/sonokr/mend")
 end)
 
@@ -175,6 +175,19 @@ test("clock style: pixel digits, optional native text, and custom-format fallbac
   eq(bar(env).icon.width,18)
   M:configure({clockFormat="%H:%M",showClock=false})
   eq(bar(env).title,""); eq(bar(env).icon.width,18)
+end)
+
+test("image decoder failure clears old pixels and retains a usable text clock", function()
+  local env, M = boot()
+  CLOCK = "09:05"
+  M:configure({screenUUID="UUID-A",hotkey=false}):start()
+  truthy(bar(env).icon)
+  env.hs.image.imageFromURL = function() return nil end
+  CLOCK = "09:06"; env.fire(1)
+  eq(bar(env).icon, nil, "stale clock image is removed")
+  eq(bar(env).title, "09:06", "time remains available as text")
+  M:configure({showClock=false})
+  eq(bar(env).title, "Mend", "menu remains reachable without any image")
 end)
 
 test("invalid configuration raises before any side effect", function()

@@ -10,7 +10,7 @@ local obj = {}
 obj.__index = obj
 
 obj.name = "Mend"
-obj.version = "0.1.1"
+obj.version = "0.1.2"
 obj.author = "sonokr"
 obj.homepage = "https://github.com/sonokr/mend"
 obj.license = "MIT"
@@ -390,7 +390,7 @@ function obj:_drawClock()
     image = Brand.render(self.active == true, nil, hs)
     title = text
   end
-  if image then self.item:setIcon(image, true) end
+  self.item:setIcon(image, true) -- Clear a previous image if both render attempts failed.
   self.item:setTitle((not image and title == "") and "Mend" or title)
   self.item:setTooltip((self.tooltip or "Mend") .. "\n" .. os.date("%Y-%m-%d %H:%M"))
 end

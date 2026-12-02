@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/icon.svg" width="112" height="112" alt="Mend pixel icon: a right edge stitched together"></p>
+<p align="center"><img src="docs/assets/icon.svg" width="112" height="112" alt="Mend pixel icon: a small diagonal patch"></p>
 <h1 align="center">Mend</h1>
 <p align="center">Make room for the part of your screen that still works.</p>
 <p align="center">A Hammerspoon Spoon for Rectangle. Right-edge protection, one switch, and a readable clock.</p>
@@ -17,7 +17,7 @@ This is a **Hammerspoon configuration plugin**, not a standalone Mac app. You ne
 - **Adjustable margin.** Presets and a custom percentage of the display width.
 - **One switch.** Toggle protection from the menu or with `Control + Option + Command + B`.
 - **Alternate clock.** Show the time alongside Mend's icon, where you can move it out of the damaged area. The clock stays available when protection is off.
-- **A shared pixel family.** A 7×7 stitched-edge mark and a fixed-width pixel clock, coordinated with Rim's ink, ivory, and mint palette. Menu-bar images adapt to the system's light/dark appearance.
+- **A shared pixel family.** A 7×7 diagonal patch mark and a fixed-width pixel clock, coordinated with Rim's ink, ivory, and mint palette. Menu-bar images adapt to the system's light/dark appearance. Both marks use 2pt square cells inside an 18pt frame; Mend uses an in-memory vector image so AppKit renders whole-pixel blocks at the destination display scale, without resizing a canvas bitmap.
 - **Restore your previous settings.** Mend saves the two Rectangle preferences it manages before changing them.
 
 <img src="docs/assets/brand-preview.svg" width="1000" alt="Mend and Rim share a pixel icon family; pixel clock shown in light and dark menu bars">

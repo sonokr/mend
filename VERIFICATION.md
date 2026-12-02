@@ -1,11 +1,11 @@
-# Verification — Mend 0.1.1
+# Verification — Mend 0.1.2
 
 Checked on 2026-12-02.
 
 ## Local automated checks
 
-- **33 Spoon tests** passed with LuaJIT. The suite uses fake screens, preferences, menus, timers, application lifecycle, and settings. It does not change any installed application's settings.
-- The pixel-renderer suite passed: icon geometry, all digit glyphs, fixed-width layouts, rejected input, template images, and canvas cleanup.
+- **34 Spoon tests** passed with LuaJIT. The suite uses fake screens, preferences, menus, timers, application lifecycle, and settings. It does not change any installed application's settings.
+- The pixel-renderer suite passed: icon geometry, all digit glyphs, fixed-width layouts, rejected input, template images, valid PDF offsets/stream lengths, and decoder failures.
 - **18 installer tests** passed with Python 3.9 using temporary directories. These cover preserving existing configuration, idempotent setup, backups, atomic rollback, symlink/path refusal, comment-aware detection, and copying only Lua files.
 - Public-source checks and reproducible ZIP packaging passed.
 - The installer preview on a Mac with the old personal helper correctly refused to overwrite/mix that helper. An outside-home configuration directory was also rejected.
@@ -14,7 +14,7 @@ Checked on 2026-12-02.
 
 Environment: Apple Silicon, macOS 27.2.1, Hammerspoon 1.1.1, Rectangle 0.85 installed.
 
-Loaded the actual distributable Spoon in an isolated Lua environment inside Hammerspoon. The menu, canvas icon, clock, and screen APIs were real. Preference commands and stored settings were redirected to in-memory fakes, and automatic Rectangle restart/hotkey registration were disabled for this check.
+Loaded the actual distributable Spoon in an isolated Lua environment inside Hammerspoon. The menu, vector image, clock, and screen APIs were real. Preference commands and stored settings were redirected to in-memory fakes, and automatic Rectangle restart/hotkey registration were disabled for this check.
 
 Confirmed:
 
@@ -25,6 +25,12 @@ Confirmed:
 - Turning protection off retained the alternate clock.
 - Explicit restore recovered the simulated original preference values.
 - Stopping the temporary Spoon removed its resources. The user's existing Mend configuration remained running.
+
+## Native pixel comparison with Rim
+
+Compared Mend's vector image with the public Rim `RimBrand.statusImage` implementation using AppKit bitmap contexts at 1× (18 × 18 px) and 2× (36 × 36 px). Each raster was checked against its canonical 7×7 pattern: all four images matched exactly, with no partially transparent edge pixels. Both marks use 2pt cells and a 2pt inset within an 18pt frame. Mend's body uses the same 14 lit cells as Rim, with one additional center patch cell.
+
+The actual Hammerspoon icon and clock exports were also checked: their alpha channels contained only fully transparent or fully opaque pixels. This checks rasterization, not physical panel appearance or the macOS compositor at every scaled resolution.
 
 ## Installed personal helper
 

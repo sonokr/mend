@@ -5,8 +5,8 @@ local function ok(v, m) if not v then error(m or "assert", 2) end end
 
 -- pattern copies
 local a, b = Brand.pattern(true), Brand.pattern(true)
-ok(a ~= b, "fresh table"); a[1] = "xxxxxxx"; eq(Brand.pattern(true)[1], ".####..", "copy isolated")
-eq(#Brand.pattern(false), 7); eq(Brand.pattern(true)[3], "#...+++"); eq(Brand.pattern(false)[3], "#......")
+ok(a ~= b, "fresh table"); a[1] = "xxxxxxx"; eq(Brand.pattern(true)[1], "....##.", "copy isolated")
+eq(#Brand.pattern(false), 7); eq(Brand.pattern(true)[4], ".#.+.#."); eq(Brand.pattern(false)[4], ".#...#.")
 
 -- palette
 eq(Brand.palette.ink.red, 0.067); eq(Brand.palette.ivory.green, 0.94); eq(Brand.palette.mint.blue, 0.67)
@@ -20,7 +20,7 @@ for _, p in ipairs(L.pixels) do
   for _, v in ipairs({ p.x, p.y }) do eq(v, math.floor(v), "integer"); ok(v >= 2 and v <= 14, "bounds") end
   if p.accent then accent = accent + 1 else body = body + 1 end
 end
-eq(accent, 7); eq(body, 15, "body count")
+eq(accent, 1); eq(body, 14, "Rim-matched body weight")
 local P = Brand.layout(false)
 local pa = 0; for _, p in ipairs(P.pixels) do if p.accent then pa = pa + 1 end end
 eq(pa, 0)
@@ -54,31 +54,37 @@ for _, bad in ipairs({ "1 2", "12:34 PM", "a", "1\n2", "1\0" , string.rep("1", 3
 end
 ok(Brand.layout(true, string.rep("1", 32)), "32 ok")
 
--- fake canvas render
-local function fake(failAt)
-  local f = { made = {}, }
-  f.canvas = { new = function(frame)
-    local c = { rects = {}, frame = frame, deleted = false }
-    f.made[#f.made + 1] = c
-    function c:appendElements(e)
-      if failAt and #self.rects >= failAt then error("boom") end
-      self.rects[#self.rects + 1] = e
-    end
-    function c:imageFromCanvas() local img = { tmpl = false }; function img:template(v) self.tmpl = v end; self.img = img; return img end
-    function c:delete() self.deleted = true end
-    return c
-  end }
-  return f
+-- Vector output retains geometry at the destination scale, with valid offsets.
+local pdf = assert(Brand.pdf(true, "12:34"))
+ok(pdf:sub(1, 8) == "%PDF-1.4", "PDF header")
+ok(pdf:find("/MediaBox [0 0 60 18]", 1, true), "logical bounds")
+local xref = tonumber(pdf:match("startxref\n(%d+)"))
+eq(pdf:sub(xref + 1, xref + 4), "xref", "cross-reference offset")
+for offset in pdf:gmatch("(%d%d%d%d%d%d%d%d%d%d) 00000 n") do
+  ok(pdf:sub(tonumber(offset) + 1):match("^%d 0 obj"), "object offset")
 end
-local f = fake()
-local img = Brand.render(true, "12:34", f)
-local c = f.made[1]
-ok(img and img.tmpl, "template"); ok(c.deleted, "deleted"); eq(c.frame.w, 60)
-eq(#c.rects, #Brand.layout(true, "12:34").pixels)
-for _, e in ipairs(c.rects) do eq(e.action, "fill"); eq(e.fillColor.red, 0); eq(e.frame.w, 2) end
-local f2 = fake(3)
-local r, err = Brand.render(true, nil, f2)
-eq(r, nil); ok(err and err:find("boom"), "error reported"); ok(f2.made[1].deleted, "deleted on failure")
-local r3, e3 = Brand.render(true, "x", fake()); eq(r3, nil); ok(e3)
-eq(select(1, Brand.render(true, nil, {})), nil)
+local stream = pdf:match("stream\n(.-)endstream")
+eq(#stream, tonumber(pdf:match("/Length (%d+)")), "stream byte length")
+local count = 0
+for x, y, w, h in stream:gmatch("(%d+) (%d+) (%d+) (%d+) re f") do
+  count = count + 1
+  local p = C.pixels[count]
+  eq(tonumber(x), p.x); eq(tonumber(y), C.height - p.y - p.h)
+  eq(tonumber(w), p.w); eq(tonumber(h), p.h)
+end
+eq(count, #C.pixels, "no lost blocks")
+local f = { base64 = { encode = function(data) return data end } }
+f.image = { imageFromURL = function(url)
+  eq(url, "data:application/pdf;base64," .. pdf)
+  local img = {}; function img:template(value) self.tmpl = value end
+  return img
+end }
+ok(Brand.render(true, "12:34", f).tmpl, "template")
+f.image.imageFromURL = function() return nil end
+eq(select(1, Brand.render(true, nil, f)), nil, "decoder failure")
+f.image.imageFromURL = function() error("decode failed") end
+local r, err = Brand.render(true, nil, f)
+eq(r, nil); ok(err:find("decode failed"), "error surfaced")
+eq(select(1, Brand.render(true, "x", f)), nil, "unsupported format")
+eq(select(1, Brand.render(true, nil, {})), nil, "missing API")
 print("brand tests passed")

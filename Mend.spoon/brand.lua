@@ -1,4 +1,4 @@
--- Mend pixel mark: 7x7 hard-square icon (2pt cells) plus optional 3x5 pixel clock.
+-- Mend: a diagonal patch on Rim's 7x7 grid, with optional 3x5 pixel clock.
 local Brand = {}
 
 Brand.palette = {
@@ -7,8 +7,8 @@ Brand.palette = {
   mint  = { red = 0.55,  green = 0.84,  blue = 0.67,  alpha = 1 },
 }
 
-local ACTIVE = { ".####..", "#....#.", "#...+++", "#....+.", "#...+++", "#....#.", ".####.." }
-local PAUSED = { ".####..", "#....#.", "#......", "#......", "#......", "#....#.", ".####.." }
+local ACTIVE = { "....##.", "...#..#", "..#...#", ".#.+.#.", "#...#..", "#..#...", ".##...." }
+local PAUSED = { "....#..", "...#..#", "..#...#", ".#...#.", "#...#..", "#..#...", "..#...." }
 
 local GLYPHS = {
   ["0"] = { "###", "#.#", "#.#", "#.#", "###" },
@@ -85,28 +85,49 @@ function Brand.layout(active, clockText)
   return { width = width, height = HEIGHT, pixels = pixels }
 end
 
-function Brand.render(active, clockText, hsAPI)
-  local api = hsAPI or hs
-  if not (api and api.canvas and api.canvas.new) then return nil, "hs.canvas unavailable" end
+-- A vector PDF lets AppKit rasterize each 2pt block at the destination scale,
+-- like Rim's NSImage drawing handler. No canvas snapshot or bitmap resizing.
+function Brand.pdf(active, clockText)
   local layout, err = Brand.layout(active, clockText)
   if not layout then return nil, err end
+  local commands = { "0 g" }
+  for _, p in ipairs(layout.pixels) do
+    commands[#commands + 1] = string.format("%d %d %d %d re f",
+      p.x, layout.height - p.y - p.h, p.w, p.h)
+  end
+  local stream = table.concat(commands, "\n") .. "\n"
+  local objects = {
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    string.format("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << >> /Contents 4 0 R >>",
+      layout.width, layout.height),
+    "<< /Length " .. #stream .. " >>\nstream\n" .. stream .. "endstream",
+  }
+  local pdf, offsets = "%PDF-1.4\n", {}
+  for i, object in ipairs(objects) do
+    offsets[i] = #pdf
+    pdf = pdf .. i .. " 0 obj\n" .. object .. "\nendobj\n"
+  end
+  local xref = #pdf
+  pdf = pdf .. "xref\n0 5\n0000000000 65535 f \n"
+  for _, offset in ipairs(offsets) do pdf = pdf .. string.format("%010d 00000 n \n", offset) end
+  return pdf .. "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n" .. xref .. "\n%%EOF\n"
+end
 
-  local canvas
+function Brand.render(active, clockText, hsAPI)
+  local api = hsAPI or hs
+  if not (api and api.image and api.image.imageFromURL and api.base64 and api.base64.encode) then
+    return nil, "hs.image/hs.base64 unavailable"
+  end
+  local pdf, err = Brand.pdf(active, clockText)
+  if not pdf then return nil, err end
   local ok, image = pcall(function()
-    canvas = api.canvas.new({ x = 0, y = 0, w = layout.width, h = layout.height })
-    for _, p in ipairs(layout.pixels) do
-      canvas:appendElements({
-        type = "rectangle", action = "fill",
-        fillColor = { red = 0, green = 0, blue = 0, alpha = 1 },
-        frame = { x = p.x, y = p.y, w = p.w, h = p.h },
-      })
-    end
-    local img = canvas:imageFromCanvas()
-    if not img then error("imageFromCanvas failed") end
+    -- This is an in-memory data URL; no network or temporary file is used.
+    local img = api.image.imageFromURL("data:application/pdf;base64," .. api.base64.encode(pdf))
+    if not img then error("Could not decode pixel PDF") end
     img:template(true)
     return img
   end)
-  if canvas then pcall(function() canvas:delete() end) end
   if not ok then return nil, tostring(image) end
   return image
 end
