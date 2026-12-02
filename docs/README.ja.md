@@ -11,6 +11,7 @@ Mendは、右端が破損した画面でRectangleのウィンドウ配置に余�
 - Rectangleの標準機能を使うため、ショートカットでも端へのドラッグでも、最初から余白を反映した配置になります。
 - メニューと `Control + Option + Command + B` で保護を切り替えます。
 - メニューバーの見える場所に移動できる時計を表示します。保護オフでも時計は表示できます。
+- Rimと共通のピクセルグリッド・インク色・アイボリー・ミント色で、右端を繕うマークとドット数字の時計を表現します。メニューバーでは明暗に追従する単色表示です。
 - 変更前のRectangle設定を保存し、メニューから戻せます。
 
 ## 新しいMacで簡単に導入する
@@ -52,6 +53,7 @@ hs.loadSpoon("Mend")
 spoon.Mend:configure({
     rightFraction = 0.05,
     showClock = true,
+    clockStyle = "pixel", -- "system" で通常の文字表示
     clockFormat = "%H:%M",
     hotkey = { { "ctrl", "alt", "cmd" }, "B" },
     restartRectangle = true,
@@ -59,6 +61,8 @@ spoon.Mend:configure({
 ```
 
 メニューで選んだ設定は、このMacのHammerspoon設定に保存されます。`configure` で指定した項目は、保存された値より優先されます。ほかの人のディスプレイUUIDをコピーする必要はありません。
+
+**Clock Style → Pixel** は追加フォントなしのドット数字、**System** は通常の文字表示です。独自の日時形式に英字などが含まれる場合は文字表示へ切り替え、情報を省略しません。ツールチップとメニュー内には文字でも時刻を表示します。
 
 メニューの選択をそのまま使いたい場合は、`configure` を省いて `spoon.Mend:start()` だけにしてください。`init.lua` に明示した項目はリロードのたびにメニューの選択を上書きします。また、明示設定も保存されるため、行を削除するだけでは直前の値は消えません。
 

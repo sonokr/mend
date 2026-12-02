@@ -3,6 +3,7 @@ hs.loadSpoon("Mend")
 spoon.Mend:configure({
     rightFraction = 0.05,
     showClock = true,
+    clockStyle = "pixel",
     clockFormat = "%H:%M",
     hotkey = { { "ctrl", "alt", "cmd" }, "B" },
     restartRectangle = true,

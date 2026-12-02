@@ -10,7 +10,7 @@ local obj = {}
 obj.__index = obj
 
 obj.name = "Mend"
-obj.version = "0.1.0"
+obj.version = "0.1.1"
 obj.author = "sonokr"
 obj.homepage = "https://github.com/sonokr/mend"
 obj.license = "MIT"
@@ -24,6 +24,8 @@ local BASELINE_KEY = "Mend.rectangleBaseline"
 local RESTORE_PENDING_KEY = "Mend.restorePending"
 local RELAUNCH_PENDING_KEY = "Mend.rectangleRelaunchPending"
 local RECTANGLE_URL = "https://rectangleapp.com/"
+local SOURCE_DIRECTORY = debug.getinfo(1, "S").source:sub(2):match("^(.*)/") or "."
+local Brand = dofile(SOURCE_DIRECTORY .. "/brand.lua")
 
 ---------------------------------------------------------------------------
 -- Small helpers
@@ -82,6 +84,8 @@ local FIELDS = {
   rightFraction = { function(v) return isFinite(v) and v >= 0 and v <= 0.4 end,
     "a number between 0 and 0.4" },
   showClock = { isBool, "a boolean" },
+  clockStyle = { function(v) return v == "pixel" or v == "system" end,
+    "'pixel' or 'system'" },
   clockFormat = { function(v)
       if type(v) ~= "string" or #v < 1 or #v > 32 or v:find("[%z\r\n]") then return false end
       local ok, result = pcall(os.date, v, 0)
@@ -110,6 +114,7 @@ local function defaultConfig()
   return {
     rightFraction = 0.05,
     showClock = true,
+    clockStyle = "pixel",
     clockFormat = "%H:%M",
     hotkey = { { "ctrl", "alt", "cmd" }, "B" },
     restartRectangle = true,
@@ -364,30 +369,6 @@ end
 -- Menu bar item
 ---------------------------------------------------------------------------
 
-local icons = {}
-local function icon(active)
-  local key = active and "on" or "off"
-  if icons[key] then return icons[key] end
-  local ok, img = pcall(function()
-    local c = hs.canvas.new({ x = 0, y = 0, w = 20, h = 18 })
-    local black = { white = 0, alpha = 1 }
-    c:appendElements(
-      { type = "rectangle", action = "stroke", strokeColor = black, strokeWidth = 1.5,
-        frame = { x = 2, y = 2, w = 16, h = 10 }, roundedRectRadii = { xRadius = 1.5, yRadius = 1.5 } },
-      { type = "rectangle", action = "fill", fillColor = black, frame = { x = 7, y = 13, w = 6, h = 1.5 } })
-    if active then
-      c:appendElements({ type = "rectangle", action = "fill", fillColor = black,
-        frame = { x = 14, y = 3, w = 3, h = 8 } })
-    end
-    local image = c:imageFromCanvas()
-    c:delete()
-    image:template(true)
-    return image
-  end)
-  if ok then icons[key] = img end
-  return icons[key]
-end
-
 function obj:_clockVisible()
   local c = self.cfg
   return self.started == true and c ~= nil and c.showClock
@@ -397,24 +378,33 @@ end
 function obj:_drawClock()
   if not self.item then return end
   local text = self:_clockVisible() and os.date(self.cfg.clockFormat) or ""
-  if text ~= self.clockText then
-    self.clockText = text
-    self.item:setTitle(text)
+  local renderKey = tostring(self.active == true) .. "|" .. self.cfg.clockStyle .. "|" .. text
+  if renderKey == self.renderKey then return end
+  self.clockText, self.renderKey = text, renderKey
+  local pixelText = self.cfg.clockStyle == "pixel" and text ~= "" and text or nil
+  local image = Brand.render(self.active == true, pixelText, hs)
+  local title = self.cfg.clockStyle == "system" and text or ""
+  if not image then
+    -- Custom date formats may contain letters. Preserve every character using
+    -- native text instead of dropping unsupported pixel glyphs.
+    image = Brand.render(self.active == true, nil, hs)
+    title = text
   end
+  if image then self.item:setIcon(image, true) end
+  self.item:setTitle((not image and title == "") and "Mend" or title)
+  self.item:setTooltip((self.tooltip or "Mend") .. "\n" .. os.date("%Y-%m-%d %H:%M"))
 end
 
 function obj:_updateUI()
   local item = self.item
   if not item then return end
-  local img = icon(self.active)
-  if img then item:setIcon(img, true) end
   local tip
   if self.err then tip = "Mend: " .. self.err
   elseif not self.cfg.screenUUID then tip = "Mend: choose a display"
   elseif self.active then tip = ("Mend: keeping %g pt free on the right edge"):format(self.gap)
   else tip = "Mend: protection inactive" end
-  item:setTooltip(tip)
-  self.clockText = nil
+  self.tooltip = tip
+  self.renderKey = nil
   self:_drawClock()
 end
 
@@ -431,6 +421,7 @@ function obj:_configSnippet()
   if c.screenUUID then lines[#lines + 1] = "  screenUUID = " .. lit(c.screenUUID) .. "," end
   lines[#lines + 1] = "  rightFraction = " .. lit(c.rightFraction) .. ","
   lines[#lines + 1] = "  showClock = " .. lit(c.showClock) .. ","
+  lines[#lines + 1] = "  clockStyle = " .. lit(c.clockStyle) .. ","
   lines[#lines + 1] = "  clockFormat = " .. lit(c.clockFormat) .. ","
   lines[#lines + 1] = "  hotkey = " .. lit(c.hotkey) .. ","
   lines[#lines + 1] = "  restartRectangle = " .. lit(c.restartRectangle) .. ","
@@ -451,6 +442,7 @@ function obj:_menu()
 
   add({ title = "Mend", disabled = true })
   add({ title = os.date("%Y-%m-%d (%a)"), disabled = true })
+  add({ title = os.date("Time: %H:%M"), disabled = true })
   add({ title = "-" })
   if self.err then
     add({ title = "Error: " .. self.err, disabled = true })
@@ -499,6 +491,12 @@ function obj:_menu()
 
   add({ title = "Show Clock", checked = cfg.showClock,
         fn = act(function() self:configure({ showClock = not self.cfg.showClock }) end) })
+  add({ title = "Clock Style", menu = {
+    { title = "Pixel", checked = cfg.clockStyle == "pixel",
+      fn = act(function() self:configure({ clockStyle = "pixel" }) end) },
+    { title = "System", checked = cfg.clockStyle == "system",
+      fn = act(function() self:configure({ clockStyle = "system" }) end) },
+  } })
   add({ title = "-" })
   add({ title = "Applies only while the chosen display is the macOS primary display", disabled = true })
   add({ title = cfg.hotkey and ("Shortcut: " .. hotkeyText(cfg.hotkey)) or "Keyboard shortcut disabled",
@@ -594,6 +592,7 @@ function obj:stop()
   if self.hotkeyObj then self.hotkeyObj:delete(); self.hotkeyObj = nil end
   if self.item then self.item:delete(); self.item = nil end
   self.clockText = nil
+  self.renderKey = nil
   -- Never strand Rectangle: if it already quit, relaunch now; otherwise the bounded
   -- poller keeps running (it is independent of the started state) and relaunches it.
   local r = self.restart

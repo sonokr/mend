@@ -54,7 +54,7 @@ local function nwrites(env) return #env.writes end
 
 test("metadata", function()
   local _, M = boot()
-  eq(M.name, "Mend"); eq(M.version, "0.1.0"); eq(M.author, "sonokr"); eq(M.license, "MIT")
+  eq(M.name, "Mend"); eq(M.version, "0.1.1"); eq(M.author, "sonokr"); eq(M.license, "MIT")
   eq(M.homepage, "https://github.com/sonokr/mend")
 end)
 
@@ -114,12 +114,13 @@ test("protection disabled: nothing touched, clock still shown; disabling later s
   CLOCK = "09:05"
   M:configure({ screenUUID = "UUID-A", enabled = false, hotkey = false }):start()
   eq(#env.execs, 0, "no prefs access while disabled and never owned")
-  eq(bar(env).title, "09:05"); eq(M:status().clockVisible, true)
+  eq(bar(env).title, ""); eq(M.clockText, "09:05"); eq(M:status().clockVisible, true)
+  truthy(bar(env).icon.width > 18, "clock pixels share the status image")
   M:setEnabled(true)
   eq(env.prefs.gap, 72)
   M:setEnabled(false)
   eq(env.prefs.gap, 0)
-  eq(bar(env).title, "09:05", "clock stays with protection off")
+  eq(M.clockText, "09:05", "clock stays with protection off")
 end)
 
 test("clock: redraws only on change, hidden when another display is primary", function()
@@ -130,11 +131,11 @@ test("clock: redraws only on change, hidden when another display is primary", fu
   env.fire(1)
   eq(bar(env).titleCalls, calls, "unchanged minute: no redraw")
   CLOCK = "09:06"; env.fire(1)
-  eq(bar(env).title, "09:06"); eq(bar(env).titleCalls, calls + 1)
+  eq(M.clockText, "09:06"); eq(bar(env).title, ""); eq(bar(env).titleCalls, calls + 1)
   switchPrimary(env, 2)
   eq(bar(env).title, ""); eq(M:status().clockVisible, false)
   switchPrimary(env, 1)
-  eq(bar(env).title, "09:06", "clock returns with the selected display as primary")
+  eq(M.clockText, "09:06", "clock returns with the selected display as primary")
   M:configure({ screenUUID = "UUID-B" })
   eq(bar(env).title, "", "selected non-primary display shows no clock")
   M:configure({ screenUUID = "UUID-A", showClock = false })
@@ -156,6 +157,26 @@ test("persistence: saved fields load, configure overrides, baseline never in con
   eq(M2:status().configured, true)
 end)
 
+test("clock style: pixel digits, optional native text, and custom-format fallback", function()
+  local env, M = boot()
+  CLOCK = "09:05"
+  M:configure({screenUUID="UUID-A",hotkey=false}):start()
+  eq(bar(env).title, ""); eq(bar(env).icon.width, 60)
+  eq(menuItem(env,"Pixel").checked,true)
+  local first = bar(env).icon
+  env.fire(1); eq(bar(env).icon, first, "same minute reuses the displayed image")
+  CLOCK = "09:06"; env.fire(1)
+  truthy(bar(env).icon ~= first, "minute change renders new pixels")
+  menuItem(env,"System").fn()
+  eq(bar(env).title, "09:06"); eq(bar(env).icon.width, 18)
+  eq(env.store["Mend.config"].clockStyle,"system")
+  M:configure({clockStyle="pixel", clockFormat="ABC"})
+  eq(bar(env).title,"ABC", "unrenderable formats preserve their text")
+  eq(bar(env).icon.width,18)
+  M:configure({clockFormat="%H:%M",showClock=false})
+  eq(bar(env).title,""); eq(bar(env).icon.width,18)
+end)
+
 test("invalid configuration raises before any side effect", function()
   local env, M = boot()
   local bad = {
@@ -163,6 +184,7 @@ test("invalid configuration raises before any side effect", function()
     { clockFormat = "" }, { clockFormat = string.rep("x", 100) }, { clockFormat = 5 },
     { clockFormat = "*t" }, { clockFormat = "%H\n%M" },
     { showClock = "yes" }, { hotkey = { "x" } }, { restartRectangle = 1 }, { screenUUID = 5 },
+    { clockStyle = "unsupported" },
     { nonsense = true }, { screenUUID = "UUID-A", rightFraction = 0.9 },
     { hotkey = { {}, "B" } }, { hotkey = { { "unknown" }, "B" } },
     { hotkey = { { named = "ctrl" }, "B" } }, { hotkey = { { "ctrl", "ctrl" }, "B" } },

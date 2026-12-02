@@ -114,9 +114,15 @@ return function()
   end }
 
   hs.canvas = { new = function(frame)
-    local c = { frame = frame }
-    function c:appendElements() return self end
-    function c:imageFromCanvas() return { template = function(img, v) img.isTemplate = v; return img end } end
+    local c = { frame = frame, elements = {} }
+    function c:appendElements(...)
+      for _, element in ipairs({...}) do self.elements[#self.elements + 1] = element end
+      return self
+    end
+    function c:imageFromCanvas()
+      return { width = self.frame.w, pixels = copy(self.elements),
+        template = function(img, v) img.isTemplate = v; return img end }
+    end
     function c:delete() end
     return c
   end }

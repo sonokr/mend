@@ -1,3 +1,4 @@
+<p align="center"><img src="docs/assets/icon.svg" width="112" height="112" alt="Mend pixel icon: a right edge stitched together"></p>
 <h1 align="center">Mend</h1>
 <p align="center">Make room for the part of your screen that still works.</p>
 <p align="center">A Hammerspoon Spoon for Rectangle. Right-edge protection, one switch, and a readable clock.</p>
@@ -16,7 +17,10 @@ This is a **Hammerspoon configuration plugin**, not a standalone Mac app. You ne
 - **Adjustable margin.** Presets and a custom percentage of the display width.
 - **One switch.** Toggle protection from the menu or with `Control + Option + Command + B`.
 - **Alternate clock.** Show the time alongside Mend's icon, where you can move it out of the damaged area. The clock stays available when protection is off.
+- **A shared pixel family.** A 7×7 stitched-edge mark and a fixed-width pixel clock, coordinated with Rim's ink, ivory, and mint palette. Menu-bar images adapt to the system's light/dark appearance.
 - **Restore your previous settings.** Mend saves the two Rectangle preferences it manages before changing them.
+
+<img src="docs/assets/brand-preview.svg" width="1000" alt="Mend and Rim share a pixel icon family; pixel clock shown in light and dark menu bars">
 
 ## Install
 
@@ -72,6 +76,7 @@ hs.loadSpoon("Mend")
 spoon.Mend:configure({
     rightFraction = 0.05, -- 5% of the display width; not physical centimetres
     showClock = true,
+    clockStyle = "pixel", -- or "system" for native text
     clockFormat = "%H:%M",
     hotkey = { { "ctrl", "alt", "cmd" }, "B" },
     restartRectangle = true,
@@ -79,6 +84,8 @@ spoon.Mend:configure({
 ```
 
 Choose the target display in the menu. Advanced users can set `screenUUID` explicitly, but do not copy someone else's display UUID. To remove Mend's hotkey, set `hotkey = false`.
+
+**Clock Style → Pixel** draws the digits without requiring an installed font. **System** uses native text. Custom formats containing letters or other unsupported pixel characters automatically use native text so no information is lost. The tooltip and menu also show the time as text.
 
 Options supplied in `configure` override the saved menu choices every time the configuration loads. Omit `configure` and use only `spoon.Mend:start()` if you want the menu to remain authoritative. Configuration overrides are saved locally too; removing an override line does not erase the last saved value.
 
@@ -134,8 +141,10 @@ Run the mocked tests with Lua 5.4 or LuaJIT:
 
 ```sh
 lua tests/run.lua
+lua tests/brand.lua
 # Or, on a Mac with LuaJIT installed:
 luajit tests/run.lua
+luajit tests/brand.lua
 python3 scripts/check_public.py
 python3 scripts/package.py
 ```
