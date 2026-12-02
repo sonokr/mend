@@ -54,7 +54,7 @@ local function nwrites(env) return #env.writes end
 
 test("metadata", function()
   local _, M = boot()
-  eq(M.name, "Mend"); eq(M.version, "0.1.2"); eq(M.author, "sonokr"); eq(M.license, "MIT")
+  eq(M.name, "Mend"); eq(M.version, "0.1.3"); eq(M.author, "sonokr"); eq(M.license, "MIT")
   eq(M.homepage, "https://github.com/sonokr/mend")
 end)
 

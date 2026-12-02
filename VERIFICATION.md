@@ -1,4 +1,4 @@
-# Verification — Mend 0.1.2
+# Verification — Mend 0.1.3
 
 Checked on 2026-12-02.
 
@@ -21,6 +21,7 @@ Confirmed:
 - Starting unconfigured issued no preference commands.
 - Selecting the current primary display activated the simulated margin and real menu clock.
 - The dynamic English menu and template icon were constructed successfully.
+- The installed helper's combined `yyyy/mm/dd hh:mm:ss` date/time row was confirmed in Hammerspoon; Date/Time are no longer separate rows.
 - The pixel clock rendered as a 60 × 18 pt image, switched to native text with an 18 × 18 pt icon, and returned to pixel mode.
 - Turning protection off retained the alternate clock.
 - Explicit restore recovered the simulated original preference values.

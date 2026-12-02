@@ -10,7 +10,7 @@ local obj = {}
 obj.__index = obj
 
 obj.name = "Mend"
-obj.version = "0.1.2"
+obj.version = "0.1.3"
 obj.author = "sonokr"
 obj.homepage = "https://github.com/sonokr/mend"
 obj.license = "MIT"
@@ -441,8 +441,7 @@ function obj:_menu()
   end
 
   add({ title = "Mend", disabled = true })
-  add({ title = os.date("%Y-%m-%d (%a)"), disabled = true })
-  add({ title = os.date("Time: %H:%M"), disabled = true })
+  add({ title = os.date("%Y/%m/%d %H:%M:%S"), disabled = true })
   add({ title = "-" })
   if self.err then
     add({ title = "Error: " .. self.err, disabled = true })
